@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 1280 320"
+     preserveAspectRatio="xMidYMid meet" xml:lang="en"
+     font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" fill="#F8FAFC">
+  <title>PVE CUSTOMIZER</title>
+  <desc>Proxmox VE host customization toolkit. Boot Logo supports SeaBIOS and OVMF on PVE 7, 8 and 9. Cloudbase-Init Hostname supports PVE 8.4+ and 9.x.</desc>
+  <defs>
+    <linearGradient id="board" x1="0" y1="0" x2="1" y2="0.4">
+      <stop stop-color="#0B1220" offset="0"/>
+      <stop stop-color="#0F172A" offset="1"/>
+    </linearGradient>
+    <pattern id="pads" width="16" height="16" patternUnits="userSpaceOnUse">
+      <circle cx="8" cy="8" r="1.25" fill="#94A3B8" opacity="0.16"/>
+    </pattern>
+    <style type="text/css">
+      .wordmark { font-size: 64px; font-weight: 700; letter-spacing: -1.25px; }
+      .subtitle { font-size: 28px; fill: #CBD5E1; }
+      .tagline { font-size: 21px; fill: #94A3B8; }
+      .module { fill: #142136; stroke: #334155; }
+      .name { font-size: 22px; font-weight: 600; }
+      .support { font-size: 20px; fill: #94A3B8; }
+      .icon { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+      .trace { fill: none; stroke: #94A3B8; stroke-width: 2; }
+    </style>
+  </defs>
+
+  <rect width="1280" height="320" fill="url(#board)"/>
+  <rect x="736" width="544" height="320" fill="url(#pads)"/>
+  <g class="trace" opacity="0.32">
+    <path d="M792 106h-12l-16 16v22l-16 16 16 16v22l16 16h12"/>
+    <circle cx="748" cy="160" r="5" fill="#0F172A"/>
+    <path d="M1232 96h16l32-32m-48 48h24l24-24m-48 136h16l32 32m-48-48h24l24 24"/>
+  </g>
+
+  <g id="emblem" transform="translate(48 88)">
+    <polygon fill="#F59E0B" points="0,34 60,0 120,34 120,56 96,56 96,48 60,28 24,48 24,66 0,66"/>
+    <polygon fill="#FF8A3D" points="0,78 24,78 24,96 60,116 96,96 96,88 120,88 120,110 60,144 0,110"/>
+    <path fill="#2DD4BF" fill-rule="evenodd"
+          d="M60 50 80 61 80 66 120 66 120 78 80 78 80 83 60 94 40 83 40 61Z
+             M60 63 68 67.5 68 76.5 60 81 52 76.5 52 67.5Z"/>
+  </g>
+  <text class="wordmark" x="196" y="134" textLength="524" lengthAdjust="spacingAndGlyphs">PVE CUSTOMIZER</text>
+  <text class="subtitle" x="198" y="180" textLength="476" lengthAdjust="spacingAndGlyphs">Proxmox VE host customization toolkit</text>
+  <text class="tagline" x="199" y="226" textLength="480" lengthAdjust="spacingAndGlyphs">PVE 7 / 8 / 9 · Boot Logo · Cloudbase-Init Hostname</text>
+
+  <g transform="translate(792 60)">
+    <path class="module" d="M0 0h424l16 16v76H0Z"/>
+    <g class="icon" stroke="#FF8A3D" transform="translate(20 26)">
+      <rect x="2" y="4" width="36" height="26" rx="3"/>
+      <path d="M20 30v6m-8 0h16M8 24l7-7 5 5 7-8 5 6"/>
+      <circle cx="12" cy="11" r="2" stroke="none" fill="#FF8A3D"/>
+    </g>
+    <text class="name" x="80" y="40">modules/boot-logo</text>
+    <text class="support" x="80" y="68">SeaBIOS + OVMF · PVE 7/8/9</text>
+  </g>
+  <g transform="translate(792 168)">
+    <path class="module" d="M0 0h424l16 16v76H0Z"/>
+    <g class="icon" stroke="#2DD4BF" transform="translate(20 26)">
+      <path d="M10 34a9 9 0 0 1-1-18 12 12 0 0 1 23-2 10 10 0 0 1-3 20Z"/>
+      <path d="M13 19l5 4-5 4m9 0h6"/>
+    </g>
+    <text class="name" x="80" y="40" textLength="304" lengthAdjust="spacingAndGlyphs">modules/cloudbase-hostname</text>
+    <text class="support" x="80" y="68">PVE 8.4+ / 9.x</text>
+  </g>
+</svg>
