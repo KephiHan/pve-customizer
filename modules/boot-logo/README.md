@@ -105,11 +105,13 @@ python3 boot_logo.py package --image <img> --output <dir> [--pve 7|8|9] [--firmw
 
 支持的目标布局和固件变体见[版本矩阵](../../docs/VERSION-MATRIX.md)。验证范围、离线 QA 结果和历史现场证据见[验证记录](../../docs/VERIFICATION.md)。
 
-本模块的离线 QA 记录日期为 2026-12-25：51 个 unittest 通过；17 份 stock FD 的加载、结构验证、patch、verify、重复 patch、no-op 和损坏输入集成检查通过；历史补丁 golden reproduction 为 22/22；PVE 7、8、9 包的 44/44 checksum 条目通过；安装沙箱 59/59 通过（PVE 7：19，PVE 8/9：各 20）。此次发布没有重新运行 live PVE 测试。历史 live evidence 仅代表记录中的 PVE 7.4、8.4、9.1、9.3 和对应固件版本，不构成对其他版本的兼容保证。
+本模块的离线 QA 记录日期为 2026-12-25：51 个 unittest 通过；17 份 stock FD 的加载、结构验证、patch、verify、重复 patch、no-op 和损坏输入集成检查通过；历史补丁 golden reproduction 为 22/22；PVE 7、8、9 包的 44/44 checksum 条目通过；安装沙箱 59/59 通过（PVE 7：19，PVE 8/9：各 20）。2026-12-26 另在测试 PVE 节点完成升级后复测：PVE 9.3.1 / qemu-server 9.2.26 升级覆盖 splash 后，重建包（OVMF no-op + splash 重装）与幂等重跑通过（见根目录验证记录）。历史 live evidence 仅代表记录中的 PVE 7.4、8.4、9.1、9.3 和对应固件版本，不构成对其他版本的兼容保证。
 
 ## 升级后重建
 
 `pve-edk2-firmware` 或 `qemu-server` 软件包升级可能覆盖部署文件。重新获取升级后的 stock 文件，按对应 PVE 版本重新运行 `package`，先执行新包的 `--dry-run`，再部署。不要在哈希拒绝后强制覆盖。
+
+2026-12-26 实测：PVE 9.3.1 / qemu-server 9.2.26 升级只覆盖 `bootsplash.jpg`（OVMF 固件未变）；基于升级后文件重建包，7 个 OVMF 目标被识别为已匹配（no-op），仅 splash 列入 TODO，`apply.sh` 替换后幂等重跑通过。
 
 ## 常见问题
 
