@@ -125,7 +125,6 @@ restore() {
     done
     for i in "$@"; do
         target=${TARGETS[i]}
-        rm -f -- "$target.pve-customizer.$$"
         if ! stage "$target" "$BK/${BACKUP_RELS[i]}" "${BEFORE[i]}" ||
             ! mv -f -T -- "$target.pve-customizer.$$" "$target" ||
             [[ $(hash_file "$target") != "${BEFORE[i]}" ]]; then
@@ -143,10 +142,12 @@ cleanup() {
 }
 
 finish() {
-    local status=$?
+    local status=$? tmp
     trap '' HUP INT TERM
     if (( status != 0 && COMMITTING )); then
         echo 'Deployment failed; attempting rollback.' >&2
+        for tmp in "${TEMPS[@]}"; do rm -f -- "$tmp" || true; done
+        TEMPS=()
         if restore --force "${REPLACED[@]}"; then
             echo 'Rollback complete.' >&2
         else

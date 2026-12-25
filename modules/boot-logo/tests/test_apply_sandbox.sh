@@ -227,11 +227,23 @@ if [[ ${!#} == "${SIGNAL_AT:-}" && ! -e $SB/signaled ]]; then
 fi
 SHIM
 chmod +x "$SB/bin/mv"
-run 3 env FAIL_AT="${targets[1]}" bash "$apply"
+second_target="$edk/OVMF_CODE_4M.secboot.fd"
+run 3 env FAIL_AT="$second_target" bash "$apply"
 grep -q 'Rollback complete' "$SB/log" || fail 'rollback after failed mv was not reported complete'
 state original 3 'rollback after second replacement fails'
-run 3 env CORRUPT_AT="${targets[1]}" bash "$apply"
+run 3 env CORRUPT_AT="$second_target" bash "$apply"
 state original 4 'rollback after failed post-install verification'
 run 3 env SIGNAL_AT="$edk/OVMF_CODE_4M.fd" bash "$apply"
 grep -q 'Rollback complete' "$SB/log" || fail 'rollback after signal was not reported complete'
 state original 5 'rollback after signal following first replacement'
+
+cp -- "$bk/RESTORE.sh" "$bk/RESTORE-sentinel.sh"
+sed -i 's/\$\$/731/g' "$bk/RESTORE-sentinel.sh"
+chmod +x "$bk/RESTORE-sentinel.sh"
+printf 'do not delete' > "$SB/sentinel"
+sentinel="${targets[0]}.pve-customizer.731"
+cp -- "$SB/sentinel" "$sentinel"
+run 1 bash "$bk/RESTORE-sentinel.sh"
+cmp -s -- "$SB/sentinel" "$sentinel" || fail 'restore deleted or changed an occupied temp path'
+rm -f -- "$sentinel" "$bk/RESTORE-sentinel.sh"
+state original 5 'restore preserves occupied temp path'
