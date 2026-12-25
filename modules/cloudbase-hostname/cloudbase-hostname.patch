@@ -1,0 +1,28 @@
+--- Cloudinit.pm.orig
++++ Cloudinit.pm
+@@ -274,7 +274,7 @@
+ 
+         if (!defined($meta_data)) {
+             my $instance_id = cloudbase_gen_instance_id($user_data, $network_data);
+-            $meta_data = cloudbase_configdrive2_metadata($instance_id, $conf);
++            $meta_data = cloudbase_configdrive2_metadata($instance_id, $conf, $vmid);
+         }
+     } else {
+         $user_data = cloudinit_userdata($conf, $vmid) if !defined($user_data);
+@@ -349,13 +349,15 @@
+ }
+ 
+ sub cloudbase_configdrive2_metadata {
+-    my ($uuid, $conf) = @_;
++    my ($uuid, $conf, $vmid) = @_;
+     my $meta_data = {
+         uuid => $uuid,
+         'network_config' => {
+             'content_path' => '/content/0000',
+         },
+     };
++    my ($hostname, $fqdn) = get_hostname_fqdn($conf, $vmid);
++    $meta_data->{'hostname'} = $hostname;
+     $meta_data->{'admin_pass'} = $conf->{cipassword} if $conf->{cipassword};
+     if (defined(my $keys = $conf->{sshkeys})) {
+         $keys = URI::Escape::uri_unescape($keys);
