@@ -20,7 +20,7 @@
 | 7.4-20 / `pve-edk2-firmware 3.20230228` | `OVMF_CODE_4M.fd`、`OVMF_CODE_4M.secboot.fd`、`OVMF_CODE.fd`、`OVMF_CODE.secboot.fd`，共 4 个 | 4/4 夹具集成；该代 4 个旧输出均纳入字节级复现 | 结构检查；OVMF 3 个变体及 SeaBIOS 有实际渲染记录。legacy 2M Secure Boot 变体只有结构检查，不计入渲染证据。 |
 | 8.4.19 / `pve-edk2-firmware 4.2025.05` | 4M 普通及 Secure Boot、`OVMF_CVM_CODE_4M.fd`、`OVMF_CVM_4M.fd`、legacy 2M 普通及 Secure Boot，共 6 个 | 6/6 夹具集成及旧输出复现 | 6/6 结构检查；OVMF 5 个变体及 SeaBIOS 实际渲染，包含 SEV/SNP 路径。 |
 | 9.1.9 / `pve-edk2-firmware 4.2025.05-2` | 4M 普通及 Secure Boot、SEV CODE / SEV、TDX，以及 legacy 2M 普通及 Secure Boot，共 7 个 | 旧一代 PVE 9 固件 5 个变体完成旧输出字节级复现：4M、4M Secure Boot、SEV CODE、SEV、TDX；legacy 2M 与 PVE 8 对应文件同哈希。新一代 `4.2026.08-1` 的 7/7 夹具测试另列于下行。 | 7/7 结构检查；OVMF 6 个变体及 SeaBIOS 实际渲染。 |
-| PVE 9 新一代固件夹具 / `pve-edk2-firmware 4.2026.08-1` | 4M 普通及 Secure Boot、SEV CODE / SEV、TDX，以及 legacy 2M 普通及 Secure Boot，共 7 个 | 7/7 夹具集成及旧输出复现 | 历史记录中 PVE 9.3.1 主机有部署与启动画面渲染验证；该历史主机记录与本次夹具标签分开理解。 |
+| PVE 9 新一代固件夹具 / `pve-edk2-firmware 4.2026.08-1` | 4M 普通及 Secure Boot、SEV CODE / SEV、TDX，以及 legacy 2M 普通及 Secure Boot，共 7 个 | 7/7 夹具集成及旧输出复现 | 历史记录：PVE 9.3.1 主机所用 4.2026.08-1 固件的 7 个变体已部署并通过结构/哈希校验；启动画面渲染实测覆盖 OVMF 4M、4M Secure Boot 与 SeaBIOS（SEV/TDX 仅结构校验，需专用平台渲染）。该历史主机记录与本次夹具标签分开理解。 |
 
 A 级结果合计 17/17 新工具固件夹具通过；22/22 历史补丁输出在私有 QA 对照中逐字节复现。历史补丁输出和原版固件不随公开仓库分发。PVE 6 不在新工具支持范围。PVE 7/8/9 的其他小版本未由本次工具逐一测试。
 
