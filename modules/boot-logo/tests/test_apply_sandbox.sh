@@ -183,19 +183,19 @@ state new 1 'idempotent re-run'
 backups=("$SB/root/"pve-customizer-backup-*)
 bk=${backups[0]}
 (cd "$bk" && sha256sum -c --quiet MANIFEST-before.sha256)
-cp -- "${targets[1]}" "$SB/new_target"
-printf 'post-install upgrade' > "${targets[1]}"
+printf 'post-install upgrade' > "$SB/mutated_target"
+cp -- "$SB/mutated_target" "${targets[1]}"
 run 2 bash "$bk/RESTORE.sh"
 grep -q 'changed since deployment' "$SB/log" || fail 'missing restore target-state refusal'
 for i in "${!targets[@]}"; do
     if [[ $i == 1 ]]; then
-        [[ $(hash_of "${targets[1]}") != $(hash_of "$SB/new_target") ]] || fail 'changed target was overwritten'
+        [[ $(hash_of "${targets[1]}") == $(hash_of "$SB/mutated_target") ]] || fail 'changed target was altered'
     else
         expected=$(awk -v t="${targets[i]}" '$2==t {print $1}' "$SB/new")
         [[ $(hash_of "${targets[i]}") == "$expected" ]] || fail 'refused restore modified another target'
     fi
 done
-cp -- "$SB/new_target" "${targets[1]}"
+cp -- "${sources[1]}" "${targets[1]}"
 pass 'restore refused changed target'
 backup="$bk/edk2/OVMF_CODE_4M.secboot.fd"
 cp -- "$backup" "$SB/saved"
@@ -212,7 +212,10 @@ export REAL_MV="$(command -v mv)"
 cat > "$SB/bin/mv" <<'SHIM'
 #!/usr/bin/env bash
 set -eu
-if [[ ${!#} == "${FAIL_AT:-}" ]]; then exit 1; fi
+if [[ ${!#} == "${FAIL_AT:-}" && ! -e $SB/fail_injected ]]; then
+    touch "$SB/fail_injected"
+    exit 1
+fi
 "$REAL_MV" "$@"
 if [[ ${!#} == "${CORRUPT_AT:-}" && ! -e $SB/injected ]]; then
     touch "$SB/injected"
@@ -225,8 +228,10 @@ fi
 SHIM
 chmod +x "$SB/bin/mv"
 run 3 env FAIL_AT="${targets[1]}" bash "$apply"
+grep -q 'Rollback complete' "$SB/log" || fail 'rollback after failed mv was not reported complete'
 state original 3 'rollback after second replacement fails'
 run 3 env CORRUPT_AT="${targets[1]}" bash "$apply"
 state original 4 'rollback after failed post-install verification'
-run 3 env SIGNAL_AT="${targets[0]}" bash "$apply"
+run 3 env SIGNAL_AT="$edk/OVMF_CODE_4M.fd" bash "$apply"
+grep -q 'Rollback complete' "$SB/log" || fail 'rollback after signal was not reported complete'
 state original 5 'rollback after signal following first replacement'

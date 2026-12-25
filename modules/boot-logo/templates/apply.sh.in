@@ -125,6 +125,7 @@ restore() {
     done
     for i in "$@"; do
         target=${TARGETS[i]}
+        rm -f -- "$target.pve-customizer.$$"
         if ! stage "$target" "$BK/${BACKUP_RELS[i]}" "${BEFORE[i]}" ||
             ! mv -f -T -- "$target.pve-customizer.$$" "$target" ||
             [[ $(hash_file "$target") != "${BEFORE[i]}" ]]; then
