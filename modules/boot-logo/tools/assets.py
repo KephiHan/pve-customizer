@@ -45,16 +45,27 @@ def parse_color(s: str) -> RGB:
 def _normalize_mode(image: Image.Image) -> Image.Image:
     """Scale high-bit-depth grayscale modes into 8-bit instead of clipping them."""
     if image.mode in ("I", "I;16", "I;16L", "I;16B", "I;16N"):
-        low, high = image.getextrema()
+        if image.mode == "I;16N":
+            image = Image.frombytes("I;16", image.size, image.tobytes())
+        integers = image.convert("I")
+        low, high = integers.getextrema()
         if 0 <= low and high <= 255:
-            return image.convert("L")
-        scale = 255.0 / (65535.0 if high <= 65535 else float(high))
-        return image.convert("I").point(lambda value: value * scale).convert("L")
+            return integers.convert("L")
+        if 0 <= low and high <= 65535:
+            scale, offset = 255.0 / 65535.0, 0.0
+        elif high == low:
+            return Image.new("L", integers.size, 0 if high <= 0 else 255)
+        else:
+            scale = 255.0 / (high - low)
+            offset = -low * scale
+        return integers.point(lambda value: value * scale + offset).convert("L")
     if image.mode == "F":
         low, high = image.getextrema()
-        if 0.0 <= low and high <= 1.0:
-            return image.point(lambda value: value * 255.0).convert("L")
-        return image.convert("L")
+        if high - low <= 1e-12:
+            return Image.new("L", image.size, 0 if high <= 0 else min(255, max(0, round(high))))
+        scale = 255.0 / (high - low)
+        offset = -low * scale
+        return image.point(lambda value: value * scale + offset).convert("L")
     return image
 
 

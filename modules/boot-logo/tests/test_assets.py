@@ -137,6 +137,31 @@ class AssetTests(unittest.TestCase):
         self.assertLess(grays[0], 20)
         self.assertGreater(grays[-1], 235)
 
+    def test_tiff_high_depth_and_float_modes_are_normalized(self) -> None:
+        cases = (
+            ("I;16B", [0, 12000, 30000, 48000, 65535]),
+            ("F", [0.0, 2000.0, 10000.0, 40000.0, 65535.0]),
+            ("I", [10, 80, 160, 240, 250]),
+        )
+        for mode, bands in cases:
+            with self.subTest(mode=mode):
+                source = self.root / f"bands-{mode.replace(';', '_')}.tiff"
+                image = Image.new(mode, (500, 120))
+                image.putdata([value for value in bands for _ in range(100)] * 120)
+                image.save(source)
+
+                assets.build_assets(source, self.out, no_esc=True)
+
+                with Image.open(self.out / "preview-ovmf.png") as preview:
+                    rgb = preview.convert("RGB")
+                    samples = [rgb.getpixel((x, 60)) for x in (40, 120, 200, 280, 360)]
+                grays = [channel[0] for channel in samples]
+                self.assertTrue(all(r == g == b for r, g, b in samples))
+                self.assertEqual(len(set(grays)), len(bands))
+                self.assertEqual(grays, sorted(grays))
+                self.assertLess(grays[0], 20)
+                self.assertGreater(grays[-1], 235)
+
     def test_dither_diffuses_error_within_the_requested_palette(self) -> None:
         Image.linear_gradient("L").resize((400, 120)).save(self.source)
         for dither, expected_row_colors in ((False, 1), (True, 2)):
