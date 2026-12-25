@@ -61,7 +61,7 @@ def _normalize_mode(image: Image.Image) -> Image.Image:
         return integers.point(lambda value: value * scale + offset).convert("L")
     if image.mode == "F":
         low, high = image.getextrema()
-        if high - low <= 1e-12:
+        if high == low:
             return Image.new("L", image.size, 0 if high <= 0 else min(255, max(0, round(high))))
         scale = 255.0 / (high - low)
         offset = -low * scale
