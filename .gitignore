@@ -1,0 +1,41 @@
+# =====================================================================
+# PVE Customizer — public repository ignore rules
+# =====================================================================
+
+# Local-only quarantine: sensitive originals, credentials, private reports,
+# brand assets, third-party binaries and QA fixtures MUST stay here.
+/quarantine/
+/.omo/
+/.codegraph/
+
+# Python caches / environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Local build outputs / generated packages
+/build/
+/dist/
+/out/
+*.pve-package/
+
+# Never commit firmware images, binary payloads, installers or archives
+*.fd
+*.bin
+*.msi
+*.zip
+*.iso
+*.bak
+*.log
+
+# Credentials and machine-local IP inventory
+Proxmox_info.txt
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
