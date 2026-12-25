@@ -1,0 +1,203 @@
+#!/usr/bin/env bash
+# PVE Customizer boot-logo installer. Keep this script with its package files.
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+EDK2="/usr/share/pve-edk2-firmware"
+QSRV="/usr/share/qemu-server"
+BACKUP_PREFIX="/root/pve-customizer-backup-"
+LOCKDIR="/run/lock/pve-customizer.lock"
+@PACKAGE_DATA@
+
+refuse() { echo "REFUSE: $*" >&2; exit 2; }
+usage() {
+    echo "Usage: bash apply.sh [--dry-run|-n] [--help|-h]"
+    echo "Check PVE $EXPECTED_MAJOR and all hashes. Without --dry-run, back up and install."
+}
+
+DRY_RUN=0
+for option in "$@"; do
+    case "$option" in
+        -n|--dry-run) DRY_RUN=1 ;;
+        -h|--help) usage; exit 0 ;;
+        *) usage >&2; refuse "Unknown option: $option" ;;
+    esac
+done
+
+major=''
+if version=$(pveversion 2>/dev/null); then
+    if command -v sed >/dev/null; then
+        major=$(sed -n '1s|^pve-manager/\([0-9]\+\).*|\1|p' <<< "$version")
+    elif [[ $version =~ ^pve-manager/([0-9]+) ]]; then
+        major=${BASH_REMATCH[1]}
+    fi
+fi
+if [[ -z $major ]] && version=$(dpkg-query -W -f='${Version}' pve-manager 2>/dev/null) &&
+    [[ $version =~ ^([0-9]+:)?([0-9]+)([./-]|$) ]]; then
+    major=${BASH_REMATCH[2]}
+fi
+if [[ $major != "$EXPECTED_MAJOR" ]]; then
+    echo "Expected PVE $EXPECTED_MAJOR, detected ${major:-unknown}" >&2
+    exit 1
+fi
+
+for pair in "${ALIAS_PAIRS[@]}"; do
+    link="$EDK2/${pair%%:*}"
+    want=${pair#*:}
+    if [[ -L $link ]]; then
+        [[ $(readlink -- "$link") == "$want" ]] || refuse "Expected $link -> $want"
+    else
+        echo "WARN: $link is not a symlink" >&2
+    fi
+done
+
+hash_file() {
+    local sum
+    sum=$(sha256sum < "$1") || return 1
+    printf '%s' "${sum%% *}"
+}
+
+safe_relative() {
+    [[ -n $1 && $1 != /* && /$1/ != */../* && /$1/ != */./* && $1 != *\\* ]]
+}
+
+for i in "${!TARGETS[@]}"; do
+    rel=${SOURCES[i]}
+    safe_relative "$rel" && safe_relative "${BACKUP_RELS[i]}" || refuse "Unsafe relative path for ${TARGETS[i]}"
+    src="$HERE/$rel"
+    [[ -f $src && ! -L $src && $(realpath -e -- "$src") == "$(realpath -e -- "$HERE")/$rel" ]] ||
+        refuse "Missing or unsafe package source: $rel"
+    [[ $(hash_file "$src") == "${NEW_HASHES[i]}" ]] || refuse "Package hash mismatch: $rel"
+done
+
+TODO=()
+BEFORE=()
+for i in "${!TARGETS[@]}"; do
+    target=${TARGETS[i]}
+    [[ ! -L $target ]] || refuse "Target is a symlink: $target"
+    [[ -e $target ]] || { echo "Missing target: $target" >&2; exit 1; }
+    [[ -f $target ]] || refuse "Not a regular file: $target"
+    current=$(hash_file "$target") || refuse "Cannot read $target"
+    BEFORE+=("$current")
+    if [[ $current == "${NEW_HASHES[i]}" ]]; then
+        echo "DONE: $target"
+    elif [[ $current == "${BASE_HASHES[i]}" ]]; then
+        TODO+=("$i")
+        echo "TODO: ${SOURCES[i]} -> $target"
+    else
+        refuse "$target current=$current base=${BASE_HASHES[i]} new=${NEW_HASHES[i]}"
+    fi
+done
+if (( ${#TODO[@]} == 0 )); then
+    echo 'Already applied; nothing to do.'
+    exit 0
+fi
+BK="${BACKUP_PREFIX}$(date +%Y%m%d-%H%M%S)-$$"
+if (( DRY_RUN )); then
+    echo "Dry run: would back up all targets to $BK and replace ${#TODO[@]} file(s)."
+    exit 0
+fi
+
+stage() {
+    local tmp="$1.pve-customizer.$$"
+    [[ ! -e $tmp && ! -L $tmp ]] || { echo "Temporary path occupied: $tmp" >&2; return 1; }
+    TEMPS+=("$tmp")
+    cp -- "$2" "$tmp" && chmod 644 "$tmp" && chown root:root "$tmp" &&
+        [[ $(hash_file "$tmp") == "$3" ]]
+}
+
+restore() {
+    local i file target failed=0
+    for i in "$@"; do
+        file="$BK/${BACKUP_RELS[i]}"
+        if [[ ! -f $file || -L $file || $(hash_file "$file") != "${BEFORE[i]}" ]]; then
+            echo "REFUSE: Invalid backup: $file" >&2
+            return 2
+        fi
+    done
+    for i in "$@"; do
+        target=${TARGETS[i]}
+        if ! stage "$target" "$BK/${BACKUP_RELS[i]}" "${BEFORE[i]}" ||
+            ! mv -f -T -- "$target.pve-customizer.$$" "$target"; then
+            echo "Failed to restore $target" >&2
+            failed=1
+        fi
+    done
+    return "$failed"
+}
+
+cleanup() {
+    local tmp
+    for tmp in "${TEMPS[@]}"; do rm -f -- "$tmp" || echo "Cannot remove $tmp" >&2; done
+    rmdir "$LOCKDIR" || echo "Cannot release $LOCKDIR" >&2
+}
+
+finish() {
+    local status=$?
+    trap '' HUP INT TERM
+    if (( status != 0 && COMMITTING )); then
+        echo 'Deployment failed; attempting rollback.' >&2
+        if restore "${REPLACED[@]}"; then
+            echo 'Rollback complete.' >&2
+        else
+            echo "Rollback incomplete; check $BK/RESTORE.sh" >&2
+        fi
+        status=3
+    fi
+    cleanup
+    exit "$status"
+}
+
+umask 077
+TEMPS=()
+REPLACED=()
+COMMITTING=0
+mkdir "$LOCKDIR" || refuse "Cannot acquire lock: $LOCKDIR"
+trap finish EXIT
+trap 'exit 1' HUP INT TERM
+mkdir "$BK"
+echo "Backup: $BK"
+for i in "${!TARGETS[@]}"; do
+    rel=${BACKUP_RELS[i]}
+    file="$BK/$rel"
+    mkdir -p -- "${file%/*}"
+    cp -a -- "${TARGETS[i]}" "$file"
+    [[ -f $file && ! -L $file ]] || refuse "Unsafe backup: $file"
+    printf '%s  %s\n' "${BEFORE[i]}" "$rel" >> "$BK/MANIFEST-before.sha256"
+done
+(cd "$BK" && sha256sum -c MANIFEST-before.sha256)
+
+# Pin the actual pre-state in the standalone restore script, not just the editable checksum file.
+{
+    printf '%s\n' '#!/usr/bin/env bash' 'set -euo pipefail'
+    declare -p LOCKDIR TARGETS BACKUP_RELS BEFORE
+    declare -f hash_file stage restore cleanup
+    cat <<'RESTORE'
+BK="$(cd "$(dirname "$0")" && pwd)"
+TEMPS=()
+mkdir "$LOCKDIR" || { echo "Cannot acquire lock: $LOCKDIR" >&2; exit 2; }
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+restore "${!TARGETS[@]}"
+echo 'Restore done.'
+RESTORE
+} > "$BK/RESTORE.sh"
+chmod 700 "$BK/RESTORE.sh"
+
+for i in "${TODO[@]}"; do
+    stage "${TARGETS[i]}" "$HERE/${SOURCES[i]}" "${NEW_HASHES[i]}" || refuse "Cannot stage ${TARGETS[i]}"
+done
+COMMITTING=1
+for i in "${TODO[@]}"; do
+    target=${TARGETS[i]}
+    mv -f -T -- "$target.pve-customizer.$$" "$target"
+    REPLACED+=("$i")
+done
+REPLACED=("${!TARGETS[@]}")
+for i in "${!TARGETS[@]}"; do
+    target=${TARGETS[i]}
+    [[ $(hash_file "$target") == "${NEW_HASHES[i]}" ]] || refuse "Post-install hash mismatch: $target"
+done
+COMMITTING=0
+echo 'Deployed SHA-256:'
+for i in "${!TARGETS[@]}"; do printf '%s  %s\n' "${NEW_HASHES[i]}" "${TARGETS[i]}"; done
+printf 'Rollback: bash %q\n' "$BK/RESTORE.sh"
