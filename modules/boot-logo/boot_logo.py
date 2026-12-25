@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.9"
-# dependencies = ["Pillow>=9.0"]
+# dependencies = ["Pillow>=8.1"]
 # ///
 # How to run with Pillow installed: python boot_logo.py --help
 from __future__ import annotations

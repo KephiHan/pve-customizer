@@ -42,6 +42,22 @@ def parse_color(s: str) -> RGB:
     return r, g, b
 
 
+def _normalize_mode(image: Image.Image) -> Image.Image:
+    """Scale high-bit-depth grayscale modes into 8-bit instead of clipping them."""
+    if image.mode in ("I", "I;16", "I;16L", "I;16B", "I;16N"):
+        low, high = image.getextrema()
+        if 0 <= low and high <= 255:
+            return image.convert("L")
+        scale = 255.0 / (65535.0 if high <= 65535 else float(high))
+        return image.convert("I").point(lambda value: value * scale).convert("L")
+    if image.mode == "F":
+        low, high = image.getextrema()
+        if 0.0 <= low and high <= 1.0:
+            return image.point(lambda value: value * 255.0).convert("L")
+        return image.convert("L")
+    return image
+
+
 def _decode(path: str | Path, quiet: bool, mode: str = "RGB") -> Image.Image:
     """Decode the first frame while the source file is still open."""
     try:
@@ -51,7 +67,7 @@ def _decode(path: str | Path, quiet: bool, mode: str = "RGB") -> Image.Image:
                     image.seek(1)
                 if not quiet:
                     warnings.warn("Animated image: using only the first frame", stacklevel=3)
-            return ImageOps.exif_transpose(image).convert(mode)
+            return _normalize_mode(ImageOps.exif_transpose(image)).convert(mode)
     except (OSError, ValueError, SyntaxError, EOFError, struct.error, Image.DecompressionBombError) as exc:
         raise AssetError(f"Cannot decode {Path(path).name}: {exc}") from exc
 
@@ -80,9 +96,11 @@ def _quantize(image: Image.Image, colors: int, dither: bool) -> Image.Image:
 def _write_ovmf(indexed: Image.Image, paths: dict[str, Path]) -> None:
     """Store top-down indices and BGR triplets in firmware, bottom-up rows and BGR0 in BMP."""
     pixels = indexed.tobytes()
-    bgr = indexed.getpalette("BGR")
-    if not bgr or len(bgr) % 3 or len(bgr) > PALETTE:
+    rgb = indexed.getpalette()
+    if not rgb or len(rgb) % 3 or len(rgb) > PALETTE:
         raise AssetError("Invalid indexed image palette")
+    # Pillow 8.1 only exposes RGB order via getpalette(); convert explicitly for BGR payloads.
+    bgr = [value for i in range(0, len(rgb), 3) for value in (rgb[i + 2], rgb[i + 1], rgb[i])]
     palette = bytes(bgr).ljust(PALETTE, b"\0")
     bmp_palette = b"".join(palette[i : i + 3] + b"\0" for i in range(0, PALETTE, 3))
     width, height = OVMF_SIZE  # 400 bytes per row already meets BMP's four-byte alignment.

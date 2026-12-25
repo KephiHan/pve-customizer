@@ -118,6 +118,25 @@ class AssetTests(unittest.TestCase):
         self.assertEqual(palette[offset : offset + 3], bytes((82, 170, 24)))
         self.assertEqual(result["colors"], 3)
 
+    def test_high_bit_depth_grayscale_is_scaled_not_clipped(self) -> None:
+        bands = (0, 12000, 30000, 48000, 65535)
+        source = self.root / "gray16.png"
+        image = Image.new("I;16", (400, 120))
+        image.putdata([value for value in bands for _ in range(80)] * 120)
+        image.save(source)
+
+        assets.build_assets(source, self.out, no_esc=True)
+
+        with Image.open(self.out / "preview-ovmf.png") as preview:
+            rgb = preview.convert("RGB")
+            samples = [rgb.getpixel((x, 60)) for x in (40, 120, 200, 280, 360)]
+        grays = [channel[0] for channel in samples]
+        self.assertTrue(all(r == g == b for r, g, b in samples))
+        self.assertEqual(len(set(grays)), len(bands))
+        self.assertEqual(grays, sorted(grays))
+        self.assertLess(grays[0], 20)
+        self.assertGreater(grays[-1], 235)
+
     def test_dither_diffuses_error_within_the_requested_palette(self) -> None:
         Image.linear_gradient("L").resize((400, 120)).save(self.source)
         for dither, expected_row_colors in ((False, 1), (True, 2)):
