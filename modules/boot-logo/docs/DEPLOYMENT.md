@@ -166,7 +166,7 @@ bash /root/pve-customizer-backup-<timestamp>-<pid>/RESTORE.sh
 
 ## 验证证据
 
-以下为本地离线 QA 记录，日期 2026-12-25，不代表本次运行重新执行：51 个 unittest 通过（assets 18、firmware 21、layout/package 12）；17 份 stock FD（PVE 7×4、PVE 8×6、PVE 9×7）的 load、stock、patch、verify、re-patch、no-op 和 corruption 集成检查通过；历史 patched output golden reproduction 为 22/22 byte-identical；三个版本生成包的 `MANIFEST.sha256` 共 44/44 条目通过；安装沙箱 56/56 PASS（PVE 7：18，PVE 8/9：各 19），0 fail、0 skip。
+以下为本地离线 QA 记录，日期 2026-12-25，不代表本次运行重新执行：51 个 unittest 通过（assets 18、firmware 21、layout/package 12）；17 份 stock FD（PVE 7×4、PVE 8×6、PVE 9×7）的 load、stock、patch、verify、re-patch、no-op 和 corruption 集成检查通过；历史 patched output golden reproduction 为 22/22 byte-identical；三个版本生成包的 `MANIFEST.sha256` 共 44/44 条目通过；安装沙箱 59/59 PASS（PVE 7：19，PVE 8/9：各 20），0 fail、0 skip。
 
 另有原项目的历史 live verification 记录：PVE 7.4-20 / `pve-edk2-firmware` 3.20230228（4 variants）；PVE 8.4.19 / 4.2025.05（6 variants）；PVE 9.1.9 / 4.2025.05-2（7 variants）；PVE 9.3.1 / 4.2026.08-1（7 个新一代 variants 完成部署并通过结构/哈希校验；渲染实测仅覆盖 OVMF 4M、4M Secure Boot 与 SeaBIOS，SEV/TDX 需要专用平台，未做渲染）。这些是历史现场证据，本次 release 没有新运行 live PVE 测试。
 
