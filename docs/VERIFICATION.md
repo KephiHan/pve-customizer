@@ -92,7 +92,19 @@ bash apply.sh --check
 | 三种包构建 | PVE 7：14 files / 11,439,482 B；PVE 8：16 files / 19,291,522 B；PVE 9：17 files / 23,488,001 B；44/44 `MANIFEST.sha256` 条目通过。 |
 | 依赖兼容性 | 代码只使用 Pillow 8.1 已提供的 API（`getpalette()` 无参形式与基础常量）；实际离线运行环境为 Pillow 12.3.0，PVE 7 的 `python3-pil`（8.1.x）不在本次运行环境内。 |
 
-本次没有修改或测试真实 PVE 宿主机、Windows 客户机。历史实机证据按[版本矩阵](VERSION-MATRIX.md)标为 B，不应与上述本次离线结果混为一谈。
+2026-12-25 离线验证只在本机临时目录与沙箱运行，未修改真实 PVE 宿主机或 Windows 客户机；2026-12-26 在三台测试 PVE 节点执行了 apt 升级与补丁复测（见下节），未做 Windows 客户机端到端测试。历史实机证据按[版本矩阵](VERSION-MATRIX.md)标为 B，不应与上述离线结果混为一谈。
+
+## 2026-12-26 节点升级复测（测试 PVE）
+
+在三台测试 PVE 节点执行 `apt update && apt upgrade -y`（非交互，保留现有配置），随后复测两个模块：
+
+| 节点角色 | 升级前 → 升级后 | 结果 |
+| --- | --- | --- |
+| 项目 Logo 节点（PVE 9） | pve-manager 9.2.20 / qemu-server 9.2.8 → **9.3.1 / 9.2.26**（proxmox-ve 9.3.0，pve-qemu-kvm 11.1.3-7，pve-edk2-firmware 维持 4.2026.08-1） | qemu-server 升级覆盖 `bootsplash.jpg`（恢复为原厂 `d0a5f63f…`）与 `Cloudinit.pm`；OVMF 固件未被覆盖。重建 PVE 9 Logo 包：7 个 OVMF 目标 no-op，仅 splash 为 TODO；`apply.sh` 替换 splash（`7a03b21d…`，自动备份），幂等重跑通过。cloudbase-hostname：GNU patch dry-run rc=0，`--check` 3/3 替换 + syntax OK；重新 apply 成功并自动备份，插入行 277/352/360，新 SHA-256 `de316084…`，`perl -c` OK、`pvedaemon` active |
+| Logo 节点（PVE 8） | pve-manager 8.4.21 / qemu-server 8.4.10 未变；64 个 Debian 基础安全包升级 | qemu-server、pve-edk2-firmware 未升级，既有 Logo 与 cloudbase-hostname 补丁保持；`perl -c` OK、`pvedaemon` active |
+| Logo 节点（PVE 7） | pve-manager 7.4-20 / qemu-server 7.4-7 未变；0 个包升级（已是最新） | 既有 Logo 与 legacy GECO hostname 保持；`perl -c` OK、`pvedaemon` active；新模块不适用于 PVE 7 |
+
+三节点升级后 `apt list --upgradable` 均为 0；运行内核仍为升级前内核（新内核已安装但未重启切换）。本轮没有进行新的 Windows 客户机端到端或启动画面渲染测试。
 
 ## 可选实机验证流程
 
