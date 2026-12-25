@@ -84,12 +84,12 @@ bash apply.sh --check
 
 | 检查 | 结果 |
 | --- | --- |
-| `unittest` | 50 tests，OK：17 assets、21 firmware、12 layout/package；含 17 个 FD 夹具集成、三个 PVE 主版本打包，以及 16-bit 灰度归一化、已匹配固件 no-op 打包测试。 |
+| `unittest` | 51 tests，OK：18 assets、21 firmware、12 layout/package；含 17 个 FD 夹具集成、三个 PVE 主版本打包，以及 16-bit/大小端/浮点灰度归一化、已匹配固件 no-op 打包测试。 |
 | 历史输出对照，私有 QA | 22/22 字节完全一致：PVE 7 旧代 4 个、PVE 8 6 个、PVE 9 旧代 5 个、PVE 9 `4.2026.08-1` 7 个。历史补丁输出不公开分发。 |
 | 安装器沙箱 | PVE 7：18 PASS；PVE 8：19 PASS；PVE 9：19 PASS。合计 56 PASS、0 FAIL、0 SKIP。含目标被改动时 RESTORE.sh 拒绝、以及替换后收到信号自动回滚的用例。 |
 | Cloudbase 离线测试 | 12 PASS、0 FAIL；补丁输出与原始补丁逐字节一致，SHA-256 `FD689FF4A6F70FB83F9AE612CF63ED36D7FC6F23A0954089F10BC05CA9EB4A63`。 |
 | GNU patch 补充检查 | `qemu-server 9.1-1` dry-run 偏移 -18、无 fuzz；三处替换计数 `n1=n2=n3=1`。 |
-| 三种包构建 | PVE 7：14 files / 11,439,394 B；PVE 8：16 files / 19,291,434 B；PVE 9：17 files / 23,487,913 B；44/44 `MANIFEST.sha256` 条目通过。 |
+| 三种包构建 | PVE 7：14 files / 11,439,439 B；PVE 8：16 files / 19,291,479 B；PVE 9：17 files / 23,487,958 B；44/44 `MANIFEST.sha256` 条目通过。 |
 | 依赖兼容性 | 代码只使用 Pillow 8.1 已提供的 API（`getpalette()` 无参形式与基础常量）；实际离线运行环境为 Pillow 12.3.0，PVE 7 的 `python3-pil`（8.1.x）不在本次运行环境内。 |
 
 本次没有修改或测试真实 PVE 宿主机、Windows 客户机。历史实机证据按[版本矩阵](VERSION-MATRIX.md)标为 B，不应与上述本次离线结果混为一谈。
