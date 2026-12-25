@@ -4,7 +4,7 @@
 
 ## 输入图像处理
 
-输入必须是 Pillow 可解码的 raster 图像，例如 PNG、JPEG、BMP 或 WebP。SVG 不是 raster 输入，请先转换成 PNG。EXIF orientation 会先应用。动画输入只使用第一帧，并在非静默模式下发出 warning。透明通道会合成到 `--background` 指定的 RGB 颜色，默认 `#000000`。
+输入必须是 Pillow 可解码的 raster 图像，例如 PNG、JPEG、BMP 或 WebP。SVG 不是 raster 输入，请先转换成 PNG。EXIF orientation 会先应用。16/32-bit 灰度与浮点等高位深模式会先归一化到 8-bit 灰度再进入合成，不会因直接转换而截断为白色。动画输入只使用第一帧，并在非静默模式下发出 warning。透明通道会合成到 `--background` 指定的 RGB 颜色，默认 `#000000`。
 
 处理后图像按比例 contain-fit 到目标画布并居中，较短方向留背景，不裁切。一个极端长宽比的图像仍会至少保留短边方向一个像素。
 

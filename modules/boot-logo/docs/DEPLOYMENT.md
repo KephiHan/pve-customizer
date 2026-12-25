@@ -4,7 +4,7 @@
 
 ## 依赖
 
-需要 Python 3.9+ 和 Pillow 9.0+。可用 `apt install python3-pil` 安装 Debian/PVE 系统包，或在 Python 环境中执行：
+需要 Python 3.9+ 和 Pillow 8.1+（代码只使用 Pillow 8.1 已提供的 API；本次离线验证使用 Pillow 12.3）。可用 `apt install python3-pil` 安装 Debian/PVE 系统包，或在 Python 环境中执行：
 
 ```bash
 python3 -m pip install -r requirements.txt
@@ -126,7 +126,7 @@ bash /root/pve-boot-logo-pkg/apply.sh --dry-run
 bash /root/pve-customizer-backup-<timestamp>-<pid>/RESTORE.sh
 ```
 
-脚本需要取得同一 `/run/lock/pve-customizer.lock`，会在恢复前校验备份文件哈希。若校验失败，脚本会拒绝恢复。修复或重新从可信备份生成有效文件后再操作。
+脚本需要取得同一 `/run/lock/pve-customizer.lock`，并先校验备份文件哈希，再检查每个目标当前哈希是否仍为部署后的新值或部署前的原值。备份损坏或目标已被其他操作改动（例如 apt 升级过）时，脚本会拒绝自动恢复，避免覆盖更新的版本；确认属于本包部署且需要应急恢复时，先核对备份与目标版本，再按手工步骤从备份复制并验证。恢复后会再次核对目标哈希。
 
 ## 升级、VM 与集群
 
@@ -166,9 +166,9 @@ bash /root/pve-customizer-backup-<timestamp>-<pid>/RESTORE.sh
 
 ## 验证证据
 
-以下为本地离线 QA 记录，日期 2026-12-25，不代表本次运行重新执行：48 个 unittest 通过（assets 16、firmware 21、layout/package 11）；17 份 stock FD（PVE 7×4、PVE 8×6、PVE 9×7）的 load、stock、patch、verify、re-patch、no-op 和 corruption 集成检查通过；历史 patched output golden reproduction 为 22/22 byte-identical；三个版本生成包的 `MANIFEST.sha256` 共 44/44 条目通过；安装沙箱 50/50 PASS，0 fail、0 skip。
+以下为本地离线 QA 记录，日期 2026-12-25，不代表本次运行重新执行：50 个 unittest 通过（assets 17、firmware 21、layout/package 12）；17 份 stock FD（PVE 7×4、PVE 8×6、PVE 9×7）的 load、stock、patch、verify、re-patch、no-op 和 corruption 集成检查通过；历史 patched output golden reproduction 为 22/22 byte-identical；三个版本生成包的 `MANIFEST.sha256` 共 44/44 条目通过；安装沙箱 56/56 PASS（PVE 7：18，PVE 8/9：各 19），0 fail、0 skip。
 
-另有原项目的历史 live verification 记录：PVE 7.4-20 / `pve-edk2-firmware` 3.20230228（4 variants）；PVE 8.4.19 / 4.2025.05（6 variants）；PVE 9.1.9 / 4.2025.05-2（7 variants）；PVE 9.3.1 / 4.2026.08-1（7 个新一代 variants 已部署并渲染）。这些是历史现场证据，本次 release 没有新运行 live PVE 测试。
+另有原项目的历史 live verification 记录：PVE 7.4-20 / `pve-edk2-firmware` 3.20230228（4 variants）；PVE 8.4.19 / 4.2025.05（6 variants）；PVE 9.1.9 / 4.2025.05-2（7 variants）；PVE 9.3.1 / 4.2026.08-1（7 个新一代 variants 完成部署并通过结构/哈希校验；渲染实测仅覆盖 OVMF 4M、4M Secure Boot 与 SeaBIOS，SEV/TDX 需要专用平台，未做渲染）。这些是历史现场证据，本次 release 没有新运行 live PVE 测试。
 
 ## 相关文档
 

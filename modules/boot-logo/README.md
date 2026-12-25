@@ -16,7 +16,7 @@
 
 ### 在 PVE 主机上构建并部署
 
-需要 Python 3.9 或更新版本，以及 Pillow 9.0 或更新版本。Debian/PVE 可通过系统包安装 Pillow：
+需要 Python 3.9 或更新版本，以及 Pillow 8.1 或更新版本（Debian/PVE 的 `python3-pil` 即可满足；本次离线验证使用 Pillow 12.3）。Debian/PVE 可通过系统包安装 Pillow：
 
 ```bash
 cd modules/boot-logo
@@ -105,7 +105,7 @@ python3 boot_logo.py package --image <img> --output <dir> [--pve 7|8|9] [--firmw
 
 支持的目标布局和固件变体见[版本矩阵](../../docs/VERSION-MATRIX.md)。验证范围、离线 QA 结果和历史现场证据见[验证记录](../../docs/VERIFICATION.md)。
 
-本模块的离线 QA 记录日期为 2026-12-25：48 个 unittest 通过；17 份 stock FD 的加载、结构验证、patch、verify、重复 patch、no-op 和损坏输入集成检查通过；历史补丁 golden reproduction 为 22/22；PVE 7、8、9 包的 44/44 checksum 条目通过；安装沙箱 50/50 通过。此次发布没有重新运行 live PVE 测试。历史 live evidence 仅代表记录中的 PVE 7.4、8.4、9.1、9.3 和对应固件版本，不构成对其他版本的兼容保证。
+本模块的离线 QA 记录日期为 2026-12-25：50 个 unittest 通过；17 份 stock FD 的加载、结构验证、patch、verify、重复 patch、no-op 和损坏输入集成检查通过；历史补丁 golden reproduction 为 22/22；PVE 7、8、9 包的 44/44 checksum 条目通过；安装沙箱 56/56 通过（PVE 7：18，PVE 8/9：各 19）。此次发布没有重新运行 live PVE 测试。历史 live evidence 仅代表记录中的 PVE 7.4、8.4、9.1、9.3 和对应固件版本，不构成对其他版本的兼容保证。
 
 ## 升级后重建
 
