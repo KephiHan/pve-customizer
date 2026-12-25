@@ -192,3 +192,29 @@ class PackageTests(unittest.TestCase):
 
     def test_ovmf_only_excludes_splash_images_and_target(self) -> None:
         self._check_package(7, ovmf_only=True)
+
+    def test_package_accepts_already_matching_firmware(self) -> None:
+        stock = os.environ.get("BOOT_LOGO_FIXTURE_PVE7")
+        if not stock:
+            self.skipTest("Set BOOT_LOGO_FIXTURE_PVE7 to a flat FD directory")
+        from tools import assets
+        from tools.firmware_patch import patch_firmware
+
+        assets_dir = self.root / "matching-assets"
+        assets.build_assets(self.image, assets_dir, no_esc=True, colors=16, quiet=True)
+        mixed = self.root / "mixed-stock"
+        shutil.copytree(stock, mixed)
+        patch_firmware(Path(stock) / "OVMF_CODE_4M.fd", mixed / "OVMF_CODE_4M.fd", assets_dir, quiet=True)
+        out = self.root / "mixed-package"
+        with patch.object(package, "detect_pve_major", return_value=None):
+            result = package.build_package(
+                self.image, out, pve_major=7, firmware_dir=mixed, layout="flat",
+                ovmf_only=True, colors=16, quiet=True,
+            )
+        data = json.loads(result.manifest.read_text(encoding="utf-8"))
+        target = next(t for t in data["targets"] if t["target"].endswith("/OVMF_CODE_4M.fd"))
+        self.assertEqual(target["base_sha256"], target["new_sha256"])
+        self.assertIn(
+            "OVMF_CODE_4M.fd: already matches requested logo",
+            result.verify_report.read_text(encoding="utf-8"),
+        )

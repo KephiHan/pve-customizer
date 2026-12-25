@@ -129,9 +129,14 @@ def build_package(
                 source = f"pve{major}-firmware/{rel}"
                 report.extend(_verified(verify_firmware(stock, mode="stock", quiet=True)))
                 patch = patch_firmware(stock, root / source, asset_dir, quiet=quiet)
-                report.extend(_verified(verify_firmware(
-                    patch.output, mode="patched", assets_dir=asset_dir, reference=stock, quiet=True,
-                )))
+                if patch.changed:
+                    report.extend(_verified(verify_firmware(
+                        patch.output, mode="patched", assets_dir=asset_dir, reference=stock, quiet=True,
+                    )))
+                else:
+                    if (root / source).read_bytes() != stock.read_bytes() or patch.old_sha256 != patch.new_sha256:
+                        raise PackageError(f"{Path(rel).name}: no-op patch changed package bytes")
+                    report.append(f"[PASS] {Path(rel).name}: already matches requested logo (unchanged copy)")
                 targets.append({
                     "kind": "firmware", "target": edk2_target_path(rel), "source": source,
                     "base_sha256": patch.old_sha256, "new_sha256": patch.new_sha256,
