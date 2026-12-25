@@ -106,7 +106,8 @@ stage() {
 }
 
 restore() {
-    local i file target failed=0
+    local force=0 i file target current failed=0
+    if [[ ${1:-} == --force ]]; then force=1; shift; fi
     for i in "$@"; do
         file="$BK/${BACKUP_RELS[i]}"
         if [[ ! -f $file || -L $file || $(hash_file "$file") != "${BEFORE[i]}" ]]; then
@@ -116,8 +117,17 @@ restore() {
     done
     for i in "$@"; do
         target=${TARGETS[i]}
+        current=$(hash_file "$target" 2>/dev/null || true)
+        if (( force == 0 )) && [[ -z $current || ( $current != "${BEFORE[i]}" && $current != "${NEW_HASHES[i]}" ) ]]; then
+            echo "REFUSE: Target changed since deployment: $target (current=${current:-missing})" >&2
+            return 2
+        fi
+    done
+    for i in "$@"; do
+        target=${TARGETS[i]}
         if ! stage "$target" "$BK/${BACKUP_RELS[i]}" "${BEFORE[i]}" ||
-            ! mv -f -T -- "$target.pve-customizer.$$" "$target"; then
+            ! mv -f -T -- "$target.pve-customizer.$$" "$target" ||
+            [[ $(hash_file "$target") != "${BEFORE[i]}" ]]; then
             echo "Failed to restore $target" >&2
             failed=1
         fi
@@ -136,7 +146,7 @@ finish() {
     trap '' HUP INT TERM
     if (( status != 0 && COMMITTING )); then
         echo 'Deployment failed; attempting rollback.' >&2
-        if restore "${REPLACED[@]}"; then
+        if restore --force "${REPLACED[@]}"; then
             echo 'Rollback complete.' >&2
         else
             echo "Rollback incomplete; check $BK/RESTORE.sh" >&2
@@ -169,7 +179,7 @@ done
 # Pin the actual pre-state in the standalone restore script, not just the editable checksum file.
 {
     printf '%s\n' '#!/usr/bin/env bash' 'set -euo pipefail'
-    declare -p LOCKDIR TARGETS BACKUP_RELS BEFORE
+    declare -p LOCKDIR TARGETS BACKUP_RELS BEFORE NEW_HASHES
     declare -f hash_file stage restore cleanup
     cat <<'RESTORE'
 BK="$(cd "$(dirname "$0")" && pwd)"
@@ -189,8 +199,8 @@ done
 COMMITTING=1
 for i in "${TODO[@]}"; do
     target=${TARGETS[i]}
-    mv -f -T -- "$target.pve-customizer.$$" "$target"
     REPLACED+=("$i")
+    mv -f -T -- "$target.pve-customizer.$$" "$target"
 done
 REPLACED=("${!TARGETS[@]}")
 for i in "${!TARGETS[@]}"; do

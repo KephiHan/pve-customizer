@@ -127,6 +127,11 @@ state() {
     sha256sum -c --quiet "$SB/$1" || fail "$3: unexpected target contents"
     pass "$3"
 }
+hash_of() {
+    local sum
+    sum=$(sha256sum < "$1")
+    printf '%s' "${sum%% *}"
+}
 
 run 0 bash "$apply" --help
 grep -q 'Usage:' "$SB/log" || fail 'missing help'
@@ -178,6 +183,20 @@ state new 1 'idempotent re-run'
 backups=("$SB/root/"pve-customizer-backup-*)
 bk=${backups[0]}
 (cd "$bk" && sha256sum -c --quiet MANIFEST-before.sha256)
+cp -- "${targets[1]}" "$SB/new_target"
+printf 'post-install upgrade' > "${targets[1]}"
+run 2 bash "$bk/RESTORE.sh"
+grep -q 'changed since deployment' "$SB/log" || fail 'missing restore target-state refusal'
+for i in "${!targets[@]}"; do
+    if [[ $i == 1 ]]; then
+        [[ $(hash_of "${targets[1]}") != $(hash_of "$SB/new_target") ]] || fail 'changed target was overwritten'
+    else
+        expected=$(awk -v t="${targets[i]}" '$2==t {print $1}' "$SB/new")
+        [[ $(hash_of "${targets[i]}") == "$expected" ]] || fail 'refused restore modified another target'
+    fi
+done
+cp -- "$SB/new_target" "${targets[1]}"
+pass 'restore refused changed target'
 backup="$bk/edk2/OVMF_CODE_4M.secboot.fd"
 cp -- "$backup" "$SB/saved"
 printf 'bad backup' > "$backup"
@@ -199,9 +218,15 @@ if [[ ${!#} == "${CORRUPT_AT:-}" && ! -e $SB/injected ]]; then
     touch "$SB/injected"
     printf 'bad replacement' > "${!#}"
 fi
+if [[ ${!#} == "${SIGNAL_AT:-}" && ! -e $SB/signaled ]]; then
+    touch "$SB/signaled"
+    kill -TERM "$PPID" 2>/dev/null || true
+fi
 SHIM
 chmod +x "$SB/bin/mv"
 run 3 env FAIL_AT="${targets[1]}" bash "$apply"
 state original 3 'rollback after second replacement fails'
 run 3 env CORRUPT_AT="${targets[1]}" bash "$apply"
 state original 4 'rollback after failed post-install verification'
+run 3 env SIGNAL_AT="${targets[0]}" bash "$apply"
+state original 5 'rollback after signal following first replacement'
