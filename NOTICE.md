@@ -15,7 +15,7 @@ Copyright (C) 2026 KephiHan and contributors.
 - **`modules/boot-logo/`** — 原创的 Python / Bash 工具，用于对用户本机已有的 OVMF 固件与 SeaBIOS 启动画面做二进制定制。仓库**不包含**预编译固件、原厂固件镜像、原厂启动画面或第三方品牌素材；固件产物由用户在自己的 PVE 主机上用本工具生成。OVMF / edk2、SeaBIOS 是各自独立的开源项目；Proxmox VE 是 Proxmox Server Solutions GmbH 的商标。同路线先行工作致谢：`LocalWareDev/LocalHost` 中的 `tools/patch_ovmf_logo.py`（同样采用 OVMF HII / LZMA 原位替换思路）。
 - **`modules/cloudbase-hostname/`** — 面向 Proxmox VE 8.4+ / 9.x 的 Windows cloud-init 主机端最小补丁与可回滚应用脚本。相关社区先行工作与参考：GECO-Cloudbase-Init（GECO-IT 及 shiharuharu 等分支）、Pinous-Heberg/proxmox-win-cloudinit、davidhood2/cloudbase-init、oneclickvirt/pve。本仓库**不包含**上述项目的代码、补丁快照、配置或二进制文件。Cloudbase-Init 是 Cloudbase Solutions 的独立开源项目（Apache-2.0），本仓库不包含其 MSI 安装包，请从官方渠道获取。
   上游归属：`cloudbase-hostname.patch` 与 `apply.sh` 修改 Proxmox VE `qemu-server` 的 `PVE::QemuServer::Cloudinit`。上游 `qemu-server` 的 `debian/copyright` 记载版权为 Copyright 2011 - 2026 Proxmox Server Solutions GmbH <support@proxmox.com>，许可证为 AGPL-3.0-or-later；本项目的修改日期为 2026 年，仅新增顶层 `hostname` 字段传递与三处精确替换，修改后的补丁同样按 AGPL-3.0-or-later 分发。
-- **`docs/assets/` 与演示素材** — 为本项目原创（由本工具实际生成或专门绘制），仅用于文档展示；不包含任何第三方品牌 Logo、客户素材或原厂启动画面。
+- **`docs/assets/` 与演示素材** — 项目横幅和静态预览图由本项目绘制或使用本工具生成；`banner.gif` 为自定义启动画面的虚拟机启动实录，经静音和标识信息遮挡处理，仅用于文档展示。录像中出现的 Windows 界面及相关标识归其各自权利人所有。
 - **`modules/cloudbase-hostname/docs/`** — 操作说明为独立撰写，未随附 GECO 的配置/脚本文件；文中提到的插件名、配置项属于兼容性事实描述。
 
 ## 商标

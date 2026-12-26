@@ -6,6 +6,8 @@ Small, auditable host-side tools for Proxmox VE boot assets and Windows Cloudbas
 
 ![License](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue) ![PVE](https://img.shields.io/badge/PVE-7%20%7C%208%20%7C%209-informational) ![Python](https://img.shields.io/badge/Python-3.9%2B-informational) ![Cloudbase-Init](https://img.shields.io/badge/Cloudbase--Init-Windows%20hostname-informational)
 
+<p align="center"><img src="docs/assets/banner.gif" alt="虚拟机启动实录：从 PVE Customizer 自定义启动画面进入 Windows 锁屏" width="640"></p>
+
 ## 目录
 
 - [项目简介](#项目简介)
